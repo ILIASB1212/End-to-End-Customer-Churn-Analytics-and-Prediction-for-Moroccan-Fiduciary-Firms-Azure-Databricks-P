@@ -6,9 +6,9 @@ A Moroccan accounting firm has capacity to review 100 client files. In a histori
 
 ## Start here
 
-- **Existing Databricks workspace** — Import only `notebooks/03_Churn_MLflow.ipynb` and run all cells on Python compute with Spark, MLflow and scikit-learn. Requires read access to `fiduciary.bronze.customer_churn`. It prints a run ID and logs the fitted pipeline as a joblib artifact. No table is replaced.
-- **Local reproduction** — In a Python 3.12 virtual environment run `python -m pip install -r requirements.txt` then `python churn.py`. This regenerates metrics and historical scores without Azure or MLflow.
-- **Dashboard** — Open `dashboard/Fiduciary-Preview.html` offline. The companion Lakeview JSON uses the Silver and Gold tables. Its four pages cover the overview, financial risk, service and contracts.
+- **Existing Databricks workspace**  Import only `notebooks/03_Churn_MLflow.ipynb` and run all cells on Python compute with Spark, MLflow and scikit-learn. Requires read access to `fiduciary.bronze.customer_churn`. It prints a run ID and logs the fitted pipeline as a joblib artifact. No table is replaced.
+- **Local reproduction**  In a Python 3.12 virtual environment run `python -m pip install -r requirements.txt` then `python churn.py`. This regenerates metrics and historical scores without Azure or MLflow.
+- **Dashboard**  Open `dashboard/Fiduciary-Preview.html` offline. The companion Lakeview JSON uses the Silver and Gold tables. Its four pages cover the overview, financial risk, service and contracts.
 
 ## Pipeline and findings
 
