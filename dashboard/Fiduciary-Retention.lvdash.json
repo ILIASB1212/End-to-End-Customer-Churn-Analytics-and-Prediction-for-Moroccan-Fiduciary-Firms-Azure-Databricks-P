@@ -1,0 +1,1633 @@
+{
+  "datasets": [
+    {
+      "name": "a205f1e2",
+      "displayName": "Monthly cohorts",
+      "queryLines": [
+        "SELECT month AS cohort_month, total_clients, churned_clients,\n",
+        "       observed_monthly_fees, churned_fees\n",
+        "FROM fiduciary.gold.monthly_performance\n",
+        "ORDER BY month"
+      ]
+    },
+    {
+      "name": "f4368465",
+      "displayName": "Portfolio totals",
+      "queryLines": [
+        "SELECT SUM(total_clients) AS clients,\n",
+        "       SUM(churned_clients) AS exits,\n",
+        "       1.0 * SUM(churned_clients) / NULLIF(SUM(total_clients),0) AS rate,\n",
+        "       1.0 * SUM(churned_fees) / NULLIF(SUM(observed_monthly_fees),0) AS share\n",
+        "FROM fiduciary.gold.monthly_performance"
+      ]
+    },
+    {
+      "name": "475ed6b1",
+      "displayName": "Client segments",
+      "queryLines": [
+        "SELECT CAST(churn_90d AS DOUBLE) AS departed,\n",
+        "  CASE\n",
+        "    WHEN late_payments_6m = 0 THEN '0'\n",
+        "    WHEN late_payments_6m = 1 THEN '1'\n",
+        "    WHEN late_payments_6m = 2 THEN '2'\n",
+        "    WHEN late_payments_6m = 3 THEN '3'\n",
+        "    ELSE '4+' END AS late_band,\n",
+        "  CASE\n",
+        "    WHEN outstanding_balance_mad = 0 THEN 'No debt'\n",
+        "    WHEN outstanding_balance_mad <= monthly_fee_mad THEN 'Up to 1 fee'\n",
+        "    WHEN outstanding_balance_mad <= 2 * monthly_fee_mad THEN 'Over 1 to 2'\n",
+        "    WHEN outstanding_balance_mad <= 3 * monthly_fee_mad THEN 'Over 2 to 3'\n",
+        "    ELSE 'Over 3 fees' END AS balance_band,\n",
+        "  CASE\n",
+        "    WHEN revenue_growth_pct_yoy < -20 THEN 'Below -20%'\n",
+        "    WHEN revenue_growth_pct_yoy < 0 THEN '-20 to <0%'\n",
+        "    WHEN revenue_growth_pct_yoy < 10 THEN '0 to <10%'\n",
+        "    WHEN revenue_growth_pct_yoy < 25 THEN '10 to <25%'\n",
+        "    ELSE '25%+' END AS growth_band,\n",
+        "  CASE\n",
+        "    WHEN avg_response_hours_6m <= 6 THEN 'Up to 6h'\n",
+        "    WHEN avg_response_hours_6m <= 12 THEN '>6 to 12h'\n",
+        "    WHEN avg_response_hours_6m <= 24 THEN '>12 to 24h'\n",
+        "    ELSE 'Over 24h' END AS response_band,\n",
+        "  CASE\n",
+        "    WHEN satisfaction_score < 6 THEN 'Below 6'\n",
+        "    WHEN satisfaction_score < 7 THEN '6 to <7'\n",
+        "    WHEN satisfaction_score < 8 THEN '7 to <8'\n",
+        "    WHEN satisfaction_score < 9 THEN '8 to <9'\n",
+        "    ELSE '9 to 10' END AS satisfaction_band,\n",
+        "  CASE\n",
+        "    WHEN complaints_6m = 0 THEN '0'\n",
+        "    WHEN complaints_6m = 1 THEN '1'\n",
+        "    WHEN complaints_6m = 2 THEN '2'\n",
+        "    ELSE '3+' END AS complaints_band,\n",
+        "  CASE\n",
+        "    WHEN days_since_last_contact <= 14 THEN '0–14 days'\n",
+        "    WHEN days_since_last_contact <= 30 THEN '15–30 days'\n",
+        "    WHEN days_since_last_contact <= 45 THEN '31–45 days'\n",
+        "    ELSE '46+ days' END AS engagement_band,\n",
+        "  CASE\n",
+        "    WHEN fee_increase_pct_12m <= 0 THEN 'No increase'\n",
+        "    WHEN fee_increase_pct_12m <= 5 THEN 'Up to 5%'\n",
+        "    WHEN fee_increase_pct_12m <= 10 THEN '>5 to 10%'\n",
+        "    WHEN fee_increase_pct_12m <= 20 THEN '>10 to 20%'\n",
+        "    ELSE 'Over 20%' END AS price_band,\n",
+        "  CASE\n",
+        "    WHEN months_until_renewal <= 1 THEN '0–1 months'\n",
+        "    WHEN months_until_renewal <= 3 THEN '2–3 months'\n",
+        "    WHEN months_until_renewal <= 6 THEN '4–6 months'\n",
+        "    ELSE '7+ months' END AS renewal_band,\n",
+        "  contract_type AS contract_band,\n",
+        "  service_package AS service_band\n",
+        "FROM fiduciary.silver.customer_churn\n",
+        "WHERE churn_90d IN (0, 1)"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "d4b1ea57",
+      "displayName": "Overview",
+      "layout": [
+        {
+          "widget": {
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Fiduciary client retention\n",
+                "\n",
+                "Synthetic data · Each client appears once. Churn means leaving within 90 days of the snapshot. Fee share measures the monthly fees associated with clients who later left."
+              ]
+            },
+            "name": "24613f5b"
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "f4368465",
+                  "fields": [
+                    {
+                      "name": "clients",
+                      "expression": "MAX(`clients`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "clients",
+                  "displayName": "Clients observed"
+                }
+              },
+              "frame": {
+                "title": "Clients observed",
+                "showTitle": true,
+                "description": "",
+                "showDescription": false
+              }
+            },
+            "name": "4e558d42"
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "f4368465",
+                  "fields": [
+                    {
+                      "name": "exits",
+                      "expression": "MAX(`exits`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "exits",
+                  "displayName": "Left within 90 days"
+                }
+              },
+              "frame": {
+                "title": "Left within 90 days",
+                "showTitle": true,
+                "description": "",
+                "showDescription": false
+              }
+            },
+            "name": "c04d95d3"
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "f4368465",
+                  "fields": [
+                    {
+                      "name": "rate",
+                      "expression": "MAX(`rate`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "rate",
+                  "displayName": "90-day churn",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "90-day churn",
+                "showTitle": true,
+                "description": "",
+                "showDescription": false
+              }
+            },
+            "name": "6b0b2e27"
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "f4368465",
+                  "fields": [
+                    {
+                      "name": "share",
+                      "expression": "MAX(`share`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "share",
+                  "displayName": "Fee share of leavers",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Fee share of leavers",
+                "showTitle": true,
+                "description": "",
+                "showDescription": false
+              }
+            },
+            "name": "3d4243c5"
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "475ed6b1",
+                  "fields": [
+                    {
+                      "name": "late_band",
+                      "expression": "`late_band`"
+                    },
+                    {
+                      "name": "churn",
+                      "expression": "AVG(`departed`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "late_band",
+                  "displayName": "Late payments",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "0",
+                        "1",
+                        "2",
+                        "3",
+                        "4+"
+                      ]
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "churn",
+                  "displayName": "90-day churn",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Churn by late payment frequency",
+                "showTitle": true,
+                "description": "Late payments in the previous six months. The last bar combines four or more.",
+                "showDescription": true
+              }
+            },
+            "name": "ecb8c6da"
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "475ed6b1",
+                  "fields": [
+                    {
+                      "name": "contract_band",
+                      "expression": "`contract_band`"
+                    },
+                    {
+                      "name": "churn",
+                      "expression": "AVG(`departed`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "contract_band",
+                  "displayName": "Contract",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Annual",
+                        "Monthly"
+                      ]
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "churn",
+                  "displayName": "90-day churn",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Churn by contract type",
+                "showTitle": true,
+                "description": "Each rate uses all clients on that contract type as its denominator.",
+                "showDescription": true
+              }
+            },
+            "name": "e723eda1"
+          },
+          "position": {
+            "x": 6,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "a205f1e2",
+                  "fields": [
+                    {
+                      "name": "cohort_month",
+                      "expression": "`cohort_month`"
+                    },
+                    {
+                      "name": "total_clients",
+                      "expression": "`total_clients`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "cohort_month",
+                  "displayName": "Snapshot month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "total_clients",
+                  "displayName": "Clients",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "title": "Clients observed by month",
+                "showTitle": true,
+                "description": "Each point counts the clients sampled that month.",
+                "showDescription": true
+              }
+            },
+            "name": "37224447"
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "a205f1e2",
+                  "fields": [
+                    {
+                      "name": "cohort_month",
+                      "expression": "`cohort_month`"
+                    },
+                    {
+                      "name": "observed_monthly_fees",
+                      "expression": "`observed_monthly_fees`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "cohort_month",
+                  "displayName": "Snapshot month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "observed_monthly_fees",
+                  "displayName": "MAD",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "title": "Observed monthly fees (MAD)",
+                "showTitle": true,
+                "description": "Sum of fees for that month’s sample. This does not measure cash collected.",
+                "showDescription": true
+              }
+            },
+            "name": "c5f70a72"
+          },
+          "position": {
+            "x": 6,
+            "y": 11,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "5dc99a10",
+      "displayName": "Financial risk",
+      "layout": [
+        {
+          "widget": {
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Payment history and business health\n",
+                "\n",
+                "Read each pair together. The left chart shows how many clients are in each group. The right shows the share of that group who left within 90 days."
+              ]
+            },
+            "name": "d154c465"
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "475ed6b1",
+                  "fields": [
+                    {
+                      "name": "late_band",
+                      "expression": "`late_band`"
+                    },
+                    {
+                      "name": "clients",
+                      "expression": "COUNT(*)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "late_band",
+                  "displayName": "Late payments",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "0",
+                        "1",
+                        "2",
+                        "3",
+                        "4+"
+                      ]
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "clients",
+                  "displayName": "Clients",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "title": "Clients by late payments",
+                "showTitle": true,
+                "description": "Count over the previous six months.",
+                "showDescription": true
+              }
+            },
+            "name": "008ed68a"
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "475ed6b1",
+                  "fields": [
+                    {
+                      "name": "late_band",
+                      "expression": "`late_band`"
+                    },
+                    {
+                      "name": "churn",
+                      "expression": "AVG(`departed`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "late_band",
+                  "displayName": "Late payments",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "0",
+                        "1",
+                        "2",
+                        "3",
+                        "4+"
+                      ]
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "churn",
+                  "displayName": "90-day churn",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Churn by late payments",
+                "showTitle": true,
+                "description": "Count over the previous six months.",
+                "showDescription": true
+              }
+            },
+            "name": "105b2951"
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "475ed6b1",
+                  "fields": [
+                    {
+                      "name": "balance_band",
+                      "expression": "`balance_band`"
+                    },
+                    {
+                      "name": "clients",
+                      "expression": "COUNT(*)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "balance_band",
+                  "displayName": "Monthly fee equivalents",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "No debt",
+                        "Up to 1 fee",
+                        "Over 1 to 2",
+                        "Over 2 to 3",
+                        "Over 3 fees"
+                      ]
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "clients",
+                  "displayName": "Clients",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "title": "Clients by outstanding balance",
+                "showTitle": true,
+                "description": "Outstanding balance divided by the monthly fee.",
+                "showDescription": true
+              }
+            },
+            "name": "3b706e0e"
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "475ed6b1",
+                  "fields": [
+                    {
+                      "name": "balance_band",
+                      "expression": "`balance_band`"
+                    },
+                    {
+                      "name": "churn",
+                      "expression": "AVG(`departed`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "balance_band",
+                  "displayName": "Monthly fee equivalents",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "No debt",
+                        "Up to 1 fee",
+                        "Over 1 to 2",
+                        "Over 2 to 3",
+                        "Over 3 fees"
+                      ]
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "churn",
+                  "displayName": "90-day churn",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Churn by outstanding balance",
+                "showTitle": true,
+                "description": "Outstanding balance divided by the monthly fee.",
+                "showDescription": true
+              }
+            },
+            "name": "37290a7b"
+          },
+          "position": {
+            "x": 6,
+            "y": 8,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "475ed6b1",
+                  "fields": [
+                    {
+                      "name": "growth_band",
+                      "expression": "`growth_band`"
+                    },
+                    {
+                      "name": "clients",
+                      "expression": "COUNT(*)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "growth_band",
+                  "displayName": "Revenue growth",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Below -20%",
+                        "-20 to <0%",
+                        "0 to <10%",
+                        "10 to <25%",
+                        "25%+"
+                      ]
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "clients",
+                  "displayName": "Clients",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "title": "Clients by annual revenue growth",
+                "showTitle": true,
+                "description": "Year-over-year change in the client’s revenue.",
+                "showDescription": true
+              }
+            },
+            "name": "562d30fa"
+          },
+          "position": {
+            "x": 0,
+            "y": 14,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "475ed6b1",
+                  "fields": [
+                    {
+                      "name": "growth_band",
+                      "expression": "`growth_band`"
+                    },
+                    {
+                      "name": "churn",
+                      "expression": "AVG(`departed`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "growth_band",
+                  "displayName": "Revenue growth",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Below -20%",
+                        "-20 to <0%",
+                        "0 to <10%",
+                        "10 to <25%",
+                        "25%+"
+                      ]
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "churn",
+                  "displayName": "90-day churn",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Churn by annual revenue growth",
+                "showTitle": true,
+                "description": "Year-over-year change in the client’s revenue.",
+                "showDescription": true
+              }
+            },
+            "name": "df2d63c4"
+          },
+          "position": {
+            "x": 6,
+            "y": 14,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "aa3bc5b0",
+      "displayName": "Client experience",
+      "layout": [
+        {
+          "widget": {
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Service quality and engagement\n",
+                "\n",
+                "Each bar shows the share of a group who left within 90 days. These comparisons can guide follow-up questions. They do not establish cause."
+              ]
+            },
+            "name": "f997172d"
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "475ed6b1",
+                  "fields": [
+                    {
+                      "name": "response_band",
+                      "expression": "`response_band`"
+                    },
+                    {
+                      "name": "churn",
+                      "expression": "AVG(`departed`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "response_band",
+                  "displayName": "Response time",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Up to 6h",
+                        ">6 to 12h",
+                        ">12 to 24h",
+                        "Over 24h"
+                      ]
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "churn",
+                  "displayName": "90-day churn",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Churn by response time",
+                "showTitle": true,
+                "description": "Average response time over six months.",
+                "showDescription": true
+              }
+            },
+            "name": "79b746cd"
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "475ed6b1",
+                  "fields": [
+                    {
+                      "name": "engagement_band",
+                      "expression": "`engagement_band`"
+                    },
+                    {
+                      "name": "churn",
+                      "expression": "AVG(`departed`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "engagement_band",
+                  "displayName": "Time since contact",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "0–14 days",
+                        "15–30 days",
+                        "31–45 days",
+                        "46+ days"
+                      ]
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "churn",
+                  "displayName": "90-day churn",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Churn by time since last contact",
+                "showTitle": true,
+                "description": "Elapsed time at the snapshot date.",
+                "showDescription": true
+              }
+            },
+            "name": "1c323306"
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "475ed6b1",
+                  "fields": [
+                    {
+                      "name": "complaints_band",
+                      "expression": "`complaints_band`"
+                    },
+                    {
+                      "name": "churn",
+                      "expression": "AVG(`departed`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "complaints_band",
+                  "displayName": "Complaints",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "0",
+                        "1",
+                        "2",
+                        "3+"
+                      ]
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "churn",
+                  "displayName": "90-day churn",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Churn by complaint count",
+                "showTitle": true,
+                "description": "Complaints recorded during the previous six months.",
+                "showDescription": true
+              }
+            },
+            "name": "a3442d01"
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "475ed6b1",
+                  "fields": [
+                    {
+                      "name": "satisfaction_band",
+                      "expression": "`satisfaction_band`"
+                    },
+                    {
+                      "name": "churn",
+                      "expression": "AVG(`departed`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "satisfaction_band",
+                  "displayName": "Satisfaction score",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Below 6",
+                        "6 to <7",
+                        "7 to <8",
+                        "8 to <9",
+                        "9 to 10"
+                      ]
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "churn",
+                  "displayName": "90-day churn",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Churn by satisfaction score",
+                "showTitle": true,
+                "description": "Client ratings on a ten-point scale, including imputed scores.",
+                "showDescription": true
+              }
+            },
+            "name": "d97f3960"
+          },
+          "position": {
+            "x": 6,
+            "y": 8,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "ea7d0b76",
+      "displayName": "Commercial",
+      "layout": [
+        {
+          "widget": {
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Pricing and contract decisions\n",
+                "\n",
+                "Compare departure rates within each group. The renewal chart covers annual contracts only because all monthly clients have zero months until renewal."
+              ]
+            },
+            "name": "ac1897e1"
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "475ed6b1",
+                  "fields": [
+                    {
+                      "name": "price_band",
+                      "expression": "`price_band`"
+                    },
+                    {
+                      "name": "churn",
+                      "expression": "AVG(`departed`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "price_band",
+                  "displayName": "Fee increase",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "No increase",
+                        "Up to 5%",
+                        ">5 to 10%",
+                        ">10 to 20%",
+                        "Over 20%"
+                      ]
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "churn",
+                  "displayName": "90-day churn",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Churn by fee increase",
+                "showTitle": true,
+                "description": "Percentage change in fees over the previous 12 months.",
+                "showDescription": true
+              }
+            },
+            "name": "555b6629"
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "475ed6b1",
+                  "fields": [
+                    {
+                      "name": "contract_band",
+                      "expression": "`contract_band`"
+                    },
+                    {
+                      "name": "churn",
+                      "expression": "AVG(`departed`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "contract_band",
+                  "displayName": "Contract",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Annual",
+                        "Monthly"
+                      ]
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "churn",
+                  "displayName": "90-day churn",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Churn by contract type",
+                "showTitle": true,
+                "description": "Share of each contract group who left within 90 days.",
+                "showDescription": true
+              }
+            },
+            "name": "3a58867f"
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "475ed6b1",
+                  "fields": [
+                    {
+                      "name": "renewal_band",
+                      "expression": "`renewal_band`"
+                    },
+                    {
+                      "name": "churn",
+                      "expression": "AVG(`departed`)"
+                    }
+                  ],
+                  "disaggregated": false,
+                  "filters": [
+                    {
+                      "expression": "`contract_band` = 'Annual'"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "renewal_band",
+                  "displayName": "Time until renewal",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "0–1 months",
+                        "2–3 months",
+                        "4–6 months",
+                        "7+ months"
+                      ]
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "churn",
+                  "displayName": "90-day churn",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Churn before annual renewal",
+                "showTitle": true,
+                "description": "Annual clients grouped by time remaining at the snapshot.",
+                "showDescription": true
+              }
+            },
+            "name": "3d5e065e"
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "475ed6b1",
+                  "fields": [
+                    {
+                      "name": "service_band",
+                      "expression": "`service_band`"
+                    },
+                    {
+                      "name": "churn",
+                      "expression": "AVG(`departed`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "service_band",
+                  "displayName": "Package",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Accounting",
+                        "Accounting + Tax",
+                        "Full service"
+                      ]
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "churn",
+                  "displayName": "90-day churn",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Churn by service package",
+                "showTitle": true,
+                "description": "Share of each service group who left within 90 days.",
+                "showDescription": true
+              }
+            },
+            "name": "f13e60d8"
+          },
+          "position": {
+            "x": 6,
+            "y": 8,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "47e22767",
+      "displayName": "Global Filters",
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1",
+      "layout": []
+    }
+  ]
+}
